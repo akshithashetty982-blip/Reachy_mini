@@ -1,0 +1,130 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="reachy_mini">
+
+  <material name="white"><color rgba="1.0 1.0 1.0 1.0"/></material>
+  <material name="dark_grey"><color rgba="0.2 0.2 0.2 1.0"/></material>
+  <material name="blue"><color rgba="0.0 0.0 0.8 1.0"/></material>
+  <material name="black"><color rgba="0.0 0.0 0.0 1.0"/></material>
+
+  <xacro:macro name="dummy_inertia" params="mass">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/><mass value="${mass}"/>
+      <inertia ixx="0.0001" ixy="0.0" ixz="0.0" iyy="0.0001" iyz="0.0" izz="0.0001"/>
+    </inertial>
+  </xacro:macro>
+
+  <link name="base_link" />
+
+  <link name="body_foot_link">
+    <xacro:dummy_inertia mass="0.5"/>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 1.5708"/>
+      <geometry><mesh filename="package://reachy_mini_description/meshes/body_foot_3dprint.stl"/></geometry>
+      <material name="dark_grey"/>
+    </visual>
+  </link>
+
+  <joint name="base_fixed" type="fixed">
+    <parent link="base_link"/><child link="body_foot_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="torso_link">
+    <xacro:dummy_inertia mass="0.8"/>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://reachy_mini_description/meshes/body_down_3dprint.stl"/></geometry>
+      <material name="white"/>
+    </visual>
+  </link>
+
+  <joint name="yaw_body" type="revolute">
+    <parent link="body_foot_link"/><child link="torso_link"/>
+    <origin xyz="0 0 0.0348" rpy="0 0 -1.5708"/>
+    <axis xyz="0 0 1"/><limit lower="-2.79" upper="2.79" effort="10.0" velocity="8.0"/>
+  </joint>
+
+  <link name="stewart_top_plate_link">
+    <xacro:dummy_inertia mass="0.2"/>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://reachy_mini_description/meshes/stewart_main_plate_3dprint.stl"/></geometry>
+      <material name="dark_grey"/>
+    </visual>
+  </link>
+
+  <joint name="neck_joint" type="fixed">
+    <parent link="torso_link"/><child link="stewart_top_plate_link"/>
+    <origin xyz="0 0 0.125" rpy="0 0 0"/> 
+  </joint>
+
+  <link name="head_link">
+    <xacro:dummy_inertia mass="0.3"/>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://reachy_mini_description/meshes/head_front_3dprint.stl"/></geometry>
+      <material name="white"/>
+    </visual>
+  </link>
+
+  <joint name="head_fixed" type="fixed">
+    <parent link="stewart_top_plate_link"/><child link="head_link"/>
+    <origin xyz="0 0 0.015" rpy="0 0 0"/>
+  </joint>
+
+  <xacro:macro name="stewart_leg" params="num x y z r p yaw">
+    <link name="horn_${num}">
+      <xacro:dummy_inertia mass="0.01"/>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://reachy_mini_description/meshes/dc15_a01_horn_dummy.stl"/></geometry>
+        <material name="blue"/>
+      </visual>
+    </link>
+    <joint name="stewart_${num}" type="revolute">
+      <parent link="torso_link"/><child link="horn_${num}"/>
+      <origin xyz="${x} ${y} ${z}" rpy="${r} ${p} ${yaw}"/>
+      <axis xyz="0 0 1"/><limit lower="-1.57" upper="1.57" effort="10" velocity="8"/>
+    </joint>
+
+    <link name="rod_${num}">
+      <xacro:dummy_inertia mass="0.05"/>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://reachy_mini_description/meshes/stewart_link_rod.stl"/></geometry>
+        <material name="white"/>
+      </visual>
+    </link>
+    <joint name="rod_joint_${num}" type="continuous">
+      <parent link="horn_${num}"/><child link="rod_${num}"/>
+      <origin xyz="0.04 0 0.007" rpy="0 0 0"/><axis xyz="1 0 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:stewart_leg num="1" x="-0.0328" y="0.0304" z="0.0418" r="1.5708" p="0" yaw="1.0472"/>
+  <xacro:stewart_leg num="2" x="-0.0428" y="0.0131" z="0.0418" r="-1.5708" p="0" yaw="-2.0944"/>
+  <xacro:stewart_leg num="3" x="-0.0100" y="-0.0436" z="0.0418" r="1.5708" p="0" yaw="3.1415"/>
+  <xacro:stewart_leg num="4" x="0.0100" y="-0.0436" z="0.0418" r="-1.5708" p="0" yaw="0"/>
+  <xacro:stewart_leg num="5" x="0.0428" y="0.0131" z="0.0418" r="1.5708" p="0" yaw="-1.0472"/>
+  <xacro:stewart_leg num="6" x="0.0328" y="0.0304" z="0.0418" r="-1.5708" p="0" yaw="2.0944"/>
+
+  <xacro:macro name="ant" params="side reflect">
+    <link name="ant_${side}">
+      <xacro:dummy_inertia mass="0.01"/>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://reachy_mini_description/meshes/antenna.stl"/></geometry>
+        <material name="black"/>
+      </visual>
+    </link>
+    <joint name="ant_joint_${side}" type="revolute">
+      <parent link="head_link"/><child link="ant_${side}"/>
+      <origin xyz="0.015 ${reflect * 0.045} 0.05" rpy="0 0 0"/>
+      <axis xyz="0 0 1"/><limit lower="-1.57" upper="1.57" effort="1" velocity="1"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:ant side="l" reflect="1"/>
+  <xacro:ant side="r" reflect="-1"/>
+
+</robot>
